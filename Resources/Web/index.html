@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Narosma – Abläufe selbst prüfen</title>
+<style>
+:root{
+  --blau:#1B2E5A;--blau2:#2A4A8C;--blau-hell:#E9EEF8;
+  --bronze:#A8743F;--bronze-text:#8A5A2B;--rose:#C98B86;--rose-hell:#F6E7E3;
+  --hg:#FAF7F4;--text:#1B2E5A;--leise:#5B6478;--linie:#E7DED6;--karte:#fff;
+  --gut:#2F7D5B;--mittel:#B07A2A;--gering:#8C93A3;--achtung-hg:#FBF0E6;--achtung-text:#7A4A1E;
+  --verlauf:linear-gradient(120deg,#9A6532 0%,#B5736C 60%,#C4847E 100%);
+  --schatten:0 1px 2px rgba(27,46,90,.05),0 12px 32px -12px rgba(27,46,90,.18);
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){:root{
+  --blau:#8FB0EE;--blau2:#B7CBF4;--blau-hell:#1B2740;
+  --bronze:#D2A06A;--bronze-text:#E0B482;--rose:#E3AAA3;--rose-hell:#3A2A2A;
+  --hg:#12151C;--text:#ECE7E2;--leise:#A9AFBD;--linie:#2C313D;--karte:#1A1E27;
+  --achtung-hg:#33271C;--achtung-text:#F1C99B;
+  --schatten:0 1px 2px rgba(0,0,0,.3),0 12px 32px -12px rgba(0,0,0,.6);
+}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--hg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Segoe UI",Roboto,Arial,sans-serif;
+  font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.kopf{position:relative;overflow:hidden;background:#14213F;color:#fff}
+.kopf::before{content:"";position:absolute;inset:-40% -10% auto auto;width:620px;height:620px;border-radius:50%;
+  background:radial-gradient(circle,rgba(201,139,134,.55),rgba(168,116,63,.25) 45%,transparent 70%);filter:blur(10px)}
+.kopf::after{content:"";position:absolute;inset:auto auto -60% -10%;width:520px;height:520px;border-radius:50%;
+  background:radial-gradient(circle,rgba(74,110,190,.55),transparent 65%)}
+.kopf .innen{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:22px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.marke{font-weight:700;font-size:24px;letter-spacing:.4px;background:linear-gradient(120deg,#E3B784,#F2C6BD);-webkit-background-clip:text;background-clip:text;color:transparent}
+.kopf small{color:#D9DEEA;font-size:14px}
+main{max-width:980px;margin:0 auto;padding:32px 22px 80px}
+h1{font-size:clamp(30px,5.4vw,48px);line-height:1.1;letter-spacing:-.02em;margin:6px 0 16px;font-weight:700}
+h1 .farbe{background:var(--verlauf);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:26px;letter-spacing:-.01em;margin:40px 0 10px}
+h3{font-size:19px;margin:0 0 6px}
+p{margin:0 0 12px}
+.leise{color:var(--leise)}
+.karte{background:var(--karte);border:1px solid var(--linie);border-radius:20px;box-shadow:var(--schatten);padding:22px;margin:0 0 16px}
+.schritte{display:flex;gap:8px;margin:0 0 26px;flex-wrap:wrap}
+.schritte span{padding:7px 14px;border-radius:999px;background:var(--karte);border:1px solid var(--linie);font-size:14px;color:var(--leise)}
+.schritte span.an{background:var(--verlauf);color:#fff;border-color:transparent;font-weight:600}
+.knopf{appearance:none;border:0;border-radius:12px;background:var(--blau);color:#fff;font:inherit;font-weight:600;
+  padding:12px 24px;cursor:pointer;min-height:48px;transition:transform .15s,box-shadow .15s,background .15s;box-shadow:0 8px 20px -10px rgba(27,46,90,.6)}
+.knopf:hover{background:var(--blau2);transform:translateY(-1px)}
+.knopf.haupt{background:var(--verlauf);box-shadow:0 10px 24px -12px rgba(168,116,63,.8)}
+.knopf.haupt:hover{filter:brightness(1.05)}
+.knopf.zweit{background:var(--karte);color:var(--text);border:1px solid var(--linie);box-shadow:none}
+.knopf.zweit:hover{background:var(--rose-hell)}
+.knopf.klein{padding:6px 14px;min-height:36px;font-size:14px}
+@media (prefers-color-scheme:dark){.knopf:not(.zweit):not(.haupt){color:#12151C}}
+.reihe{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+label{display:block;font-weight:600;margin:0 0 6px;font-size:15px}
+input[type=number],select{font:inherit;padding:10px 12px;border:1px solid var(--linie);border-radius:12px;background:var(--karte);color:var(--text);width:100%;min-height:46px}
+input[type=number]:focus,select:focus{outline:none;border-color:var(--bronze);box-shadow:0 0 0 3px rgba(201,139,134,.3)}
+.felder{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:16px}
+.hinweis{background:var(--blau-hell);border-left:4px solid var(--blau2);border-radius:12px;padding:12px 16px;margin:12px 0;font-size:15px}
+.bereich{position:relative}
+.bereich-kopf{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
+.schalter{display:flex;gap:4px;flex-shrink:0;background:var(--hg);border:1px solid var(--linie);border-radius:12px;padding:3px}
+.schalter button{font:inherit;font-size:15px;border:0;background:transparent;color:var(--leise);border-radius:9px;padding:8px 16px;cursor:pointer;min-height:40px}
+.schalter button.an{background:var(--blau);color:#fff}
+@media (prefers-color-scheme:dark){.schalter button.an,.stufe h4 .nr{color:#12151C}}
+.bereich .felder{display:none}
+.bereich.aktiv{border-color:var(--rose)}
+.bereich.aktiv::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:4px;border-radius:0 4px 4px 0;background:var(--verlauf)}
+.bereich.aktiv .felder{display:grid}
+.bereich.aus{opacity:.6}
+.zahlen{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:16px 0}
+.zahl{background:var(--karte);border:1px solid var(--linie);border-radius:18px;padding:18px;box-shadow:var(--schatten)}
+.zahl b{display:block;font-size:34px;line-height:1.1;letter-spacing:-.02em;background:var(--verlauf);-webkit-background-clip:text;background-clip:text;color:transparent}
+.zahl span{color:var(--leise);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:12px 8px;border-bottom:1px solid var(--linie);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{color:var(--leise);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+.marke-eignung{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;color:#fff;white-space:nowrap}
+.e-hoch{background:var(--gut)}.e-mittel{background:var(--mittel)}.e-gering{background:var(--gering)}
+.stufe{border-top:1px solid var(--linie);padding-top:14px;margin-top:14px}
+.stufe h4{margin:0 0 8px;font-size:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.stufe h4 .nr{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;color:#fff}
+.stufe:nth-of-type(1) .nr{background:var(--blau2)}
+.stufe:nth-of-type(2) .nr{background:var(--bronze)}
+.stufe:nth-of-type(3) .nr{background:var(--rose)}
+.stufe h4 em{font-style:normal;color:var(--leise);font-weight:400}
+.aufgabe{display:flex;gap:10px;align-items:flex-start;margin:6px 0;font-weight:400;cursor:pointer}
+.aufgabe input{width:22px;height:22px;margin-top:2px;flex-shrink:0;accent-color:var(--bronze)}
+.aufgabe.erledigt span{text-decoration:line-through;color:var(--leise)}
+.vorlage{background:var(--hg);border:1px dashed var(--linie);border-radius:12px;padding:12px 14px;margin:8px 0;font-size:15px;white-space:pre-wrap}
+.achtung{font-size:15px;color:var(--achtung-text);background:var(--achtung-hg);border-radius:12px;padding:10px 14px;margin-top:10px}
+.versteckt{display:none!important}
+footer{max-width:980px;margin:0 auto;padding:0 22px 40px;color:var(--leise);font-size:14px}
+@media (max-width:560px){
+  .bereich-kopf{flex-direction:column}
+  .schalter{align-self:stretch}.schalter button{flex:1}
+  .reihe .knopf{flex:1 1 100%}
+  th:nth-child(1),td:nth-child(1){display:none}
+  .karte{padding:18px 14px}
+  th,td{padding:10px 5px}
+  th{font-size:11px;letter-spacing:.03em}
+  .marke-eignung{font-size:12px;padding:3px 8px}
+}
+@media print{
+  :root{--hg:#fff;--karte:#fff;--text:#1B2E5A;--leise:#5B6478;--linie:#ddd}
+  .kopf,.schritte,.reihe,.knopf,footer,.nicht-drucken{display:none!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html,body{background:#fff}
+  body{font-family:Arial,Helvetica,sans-serif;font-size:11pt;line-height:1.15;color:#1B2E5A}
+  main{padding:0;max-width:none}
+  h1{font-size:22pt;margin:0 0 6pt}
+  h2{font-size:15pt;margin:16pt 0 6pt;break-after:avoid}
+  h3{font-size:12pt}
+  p,td,th,.aufgabe,.vorlage,.achtung,.hinweis{font-size:11pt}
+  .zahl b{font-size:18pt}
+  .zahl span,.leise{font-size:10pt}
+  .karte,.zahl{box-shadow:none;break-inside:avoid;padding:10pt;border-radius:8pt}
+  .stufe{break-inside:avoid}
+  @page{size:A4;margin:2.54cm}
+}
+</style>
+</head>
+<body>
+<header class="kopf"><div class="innen">
+  <div class="marke">Narosma</div>
+  <small>Abläufe im eigenen Betrieb prüfen und selbst verbessern · kostenlos von Flurakio</small>
+</div></header>
+
+<main>
+  <div class="schritte" id="schritte">
+    <span data-s="0">1 · Start</span><span data-s="1">2 · Betrieb</span><span data-s="2">3 · Abläufe</span><span data-s="3">4 · Ergebnis und Plan</span>
+  </div>
+
+  <!-- 0 Start -->
+  <section data-seite="0">
+    <h1>Wo geht in Ihrem Betrieb <span class="farbe">Zeit verloren?</span></h1>
+    <p>Narosma fragt zehn typische Büroarbeiten ab: Mails, Telefon, Termine, Angebote, Rechnungen und mehr. Sie geben ein, wie oft das vorkommt und wie lange es dauert. Daraus entsteht eine Liste, womit Sie am besten anfangen, und ein Plan mit Schritten, die Sie selbst umsetzen können.</p>
+    <div class="karte">
+      <h3>So funktioniert es</h3>
+      <p>Dauer etwa 10 Minuten. Schätzen reicht, genaue Zahlen braucht niemand.</p>
+      <p>Jeder Bereich hat drei Stufen: zuerst Ordnung ohne Technik, dann mit Programmen, die Sie meist schon haben, und erst danach KI oder Automatisierung.</p>
+      <div class="hinweis">Ihre Angaben bleiben auf diesem Gerät. Narosma sendet nichts ins Internet und braucht kein Konto.</div>
+      <div class="reihe"><button class="knopf haupt" data-geh="1">Los geht's</button>
+      <button class="knopf zweit versteckt" id="weiterAlt" data-geh="3">Letztes Ergebnis ansehen</button></div>
+    </div>
+  </section>
+
+  <!-- 1 Betrieb -->
+  <section data-seite="1" class="versteckt">
+    <h1>Ihr Betrieb</h1>
+    <div class="karte">
+      <div class="felder" style="display:grid">
+        <div><label for="branche">Branche</label>
+          <select id="branche">
+            <option value="">bitte wählen</option>
+            <option>Handwerk</option><option>Praxis / Gesundheit</option><option>Büro / Dienstleistung</option>
+            <option>Handel</option><option>Gastronomie / Hotel</option><option>Verein / Sozialer Bereich</option><option>Sonstiges</option>
+          </select></div>
+        <div><label for="leute">Wie viele Personen arbeiten mit?</label><input id="leute" type="number" min="1" inputmode="numeric" placeholder="z. B. 6"></div>
+        <div><label for="satz">Was kostet eine Arbeitsstunde? (Euro, freiwillig)</label><input id="satz" type="number" min="0" step="1" inputmode="decimal" placeholder="leer lassen geht auch"></div>
+      </div>
+      <p class="leise" style="margin-top:12px">Der Stundensatz wird nur genutzt, um die Zeit in Euro umzurechnen. Ohne ihn zeigt Narosma nur Stunden.</p>
+    </div>
+    <div class="reihe"><button class="knopf zweit" data-geh="0">Zurück</button><button class="knopf" data-geh="2">Weiter zu den Abläufen</button></div>
+  </section>
+
+  <!-- 2 Abläufe -->
+  <section data-seite="2" class="versteckt">
+    <h1>Was kommt bei Ihnen vor?</h1>
+    <p class="leise">Bei jedem Bereich „Ja“ oder „Nein“ wählen. Bei „Ja“ kurz schätzen. Gemeint ist der ganze Betrieb, nicht eine Person.</p>
+    <div id="bereiche"></div>
+    <div class="reihe"><button class="knopf zweit" data-geh="1">Zurück</button><button class="knopf haupt" id="auswerten">Auswerten</button></div>
+  </section>
+
+  <!-- 3 Ergebnis -->
+  <section data-seite="3" class="versteckt">
+    <h1>Ihr Ergebnis</h1>
+    <p class="leise" id="ergebnisDatum"></p>
+    <div class="zahlen" id="zahlen"></div>
+    <div class="hinweis">Diese Zahlen zeigen die Zeit, die heute in den Abläufen steckt, berechnet aus Ihren Schätzungen. Wie viel davon wegfällt, hängt von Ihrem Betrieb ab. Das ist keine Zusage.</div>
+
+    <h2>Womit anfangen</h2>
+    <p class="leise">Sortiert nach Zeit, Ähnlichkeit der Fälle und ob die Angaben schon digital vorliegen. Je ähnlicher und digitaler, desto leichter lässt sich etwas vereinfachen.</p>
+    <div class="karte"><table><thead><tr><th>#</th><th>Bereich</th><th>Std./Wo.</th><th>Eignung</th></tr></thead><tbody id="rangliste"></tbody></table></div>
+
+    <h2>Ihr Plan</h2>
+    <p class="leise">Die drei wichtigsten Bereiche mit Schritten zum Abhaken. Ihr Fortschritt bleibt auf diesem Gerät gespeichert.</p>
+    <div id="plan"></div>
+
+    <div class="karte">
+      <h3>Nach vier Wochen</h3>
+      <p>Machen Sie den Check noch einmal mit den neuen Zeiten. So sehen Sie, ob die Schritte wirklich Zeit sparen, bevor Sie Geld für Programme oder Dienstleister ausgeben.</p>
+    </div>
+
+    <div class="reihe nicht-drucken">
+      <button class="knopf" onclick="drucken()">Plan drucken oder als PDF sichern</button>
+      <button class="knopf zweit" data-geh="2">Angaben ändern</button>
+      <button class="knopf zweit" id="allesLoeschen">Alles löschen</button>
+    </div>
+  </section>
+</main>
+
+<footer>Narosma ist ein kostenloses Programm von Flurakio mit offenem Code (MIT-Lizenz). Es ersetzt keine Rechts-, Steuer- oder Datenschutzberatung.</footer>
+
+<script>
+"use strict";
+/* Narosma – self-check for office workflows. Everything runs locally, data stays in localStorage. */
+
+// Similarity and data-availability factors used for ranking (not for time, which comes only from user input).
+const AEHNLICH = [["gleich","Meist gleich",1],["mal","Mal so, mal so",0.6],["anders","Jedes Mal anders",0.25]];
+const DIGITAL  = [["digital","Schon digital",1],["teils","Teils digital",0.7],["papier","Papier oder im Kopf",0.4]];
+
+const DATENSCHUTZ = "In KI-Programme keine Namen, Adressen, Kundennummern oder Gesundheitsdaten eingeben, solange nicht geklärt ist, ob das bei Ihnen erlaubt ist. Mit Platzhaltern wie [Kunde] arbeiten.";
+
+// Areas with three levels of steps. Level 1: no technology. Level 2: tools you usually already have. Level 3: AI or automation.
+const BEREICHE = [
+ {id:"mail", name:"E-Mails beantworten", frage:"Anfragen, Rückfragen, Bestätigungen per Mail",
+  s1:["Eine Woche lang auf einem Zettel notieren, welche Anfragen immer wieder kommen.","Für die fünf häufigsten je eine Musterantwort schreiben."],
+  s2:["Die Musterantworten im Mailprogramm als Vorlage oder Textbaustein speichern (in der Hilfe des Programms nach „Vorlage“ suchen).","Ordner oder Regeln anlegen, damit Rechnungen, Bewerbungen und Anfragen automatisch getrennt landen."],
+  s3:["Eine KI schreibt den Entwurf, ein Mensch prüft und schickt ab."],
+  prompt:"Du hilfst mir, auf eine Kundenmail zu antworten. Mein Betrieb: [Branche]. Ton: freundlich, kurz, Sie-Form. Hier die Anfrage ohne Namen: [Text]. Schreib eine Antwort mit höchstens 6 Sätzen. Wenn Angaben fehlen, frag nach, statt etwas zu erfinden.",
+  achtung:true},
+ {id:"telefon", name:"Telefon und Rückrufe", frage:"Anrufe annehmen, Notizen machen, zurückrufen",
+  s1:["Eine Woche lang notieren, warum Leute anrufen.","Fragen, die oft kommen (Öffnungszeiten, Anfahrt, Ablauf), auf die Webseite und in die Ansage schreiben."],
+  s2:["Ein einheitlicher Rückrufzettel oder eine geteilte Liste: Name, Nummer, Anliegen, bis wann.","Feste Rückrufzeit am Tag einplanen und in der Ansage nennen."],
+  s3:["Es gibt Dienste, die Anrufe annehmen und das Anliegen aufschreiben. Erst prüfen, wenn Stufe 1 und 2 laufen, und vorher Kosten und Datenschutz klären."],
+  prompt:"Aus diesen Notizen von Anrufen der letzten Woche: [Notizen ohne Namen]. Fasse zusammen, welche Anliegen wie oft vorkamen, und schlag für die drei häufigsten einen kurzen Text für Webseite und Telefonansage vor.",
+  achtung:false},
+ {id:"termine", name:"Termine vereinbaren", frage:"Termine abstimmen, verschieben, erinnern",
+  s1:["Feste Zeitfenster für bestimmte Terminarten festlegen.","Beim Vereinbaren gleich Ersatztermin anbieten, das spart Hin und Her."],
+  s2:["Einen gemeinsamen Kalender für alle nutzen.","Viele Kalenderprogramme können freie Zeiten als Buchungsseite teilen. Prüfen, ob Ihres das kann.","Erinnerung an Kunden einen Tag vorher einstellen, wenn das Programm das anbietet."],
+  s3:["Online-Buchung mit automatischer Bestätigung und Erinnerung, verbunden mit Ihrem Kalender."],
+  prompt:"Schreib mir eine kurze, freundliche Terminerinnerung (SMS-Länge) und eine Mail für eine Terminverschiebung. Platzhalter: [Datum], [Uhrzeit], [Ort]. Betrieb: [Branche].",
+  achtung:false},
+ {id:"angebote", name:"Angebote erstellen", frage:"Angebote schreiben und nachfassen",
+  s1:["Liste der Leistungen, die Sie oft anbieten, mit Beschreibung und Preis.","Feste Regel: Angebot nach X Tagen nachfassen."],
+  s2:["Angebotsvorlage im Programm, das Sie schon nutzen, mit Textbausteinen für die häufigsten Leistungen.","Offene Angebote in einer Liste mit Datum führen."],
+  s3:["KI formuliert aus Ihren Stichpunkten eine verständliche Leistungsbeschreibung. Preise und Mengen setzen Sie selbst."],
+  prompt:"Mach aus diesen Stichpunkten eine verständliche Leistungsbeschreibung für ein Angebot, ohne Fachchinesisch, höchstens 8 Sätze: [Stichpunkte]. Keine Preise und keine Zusagen erfinden.",
+  achtung:true},
+ {id:"rechnungen", name:"Rechnungen und Zahlungen", frage:"Rechnungen schreiben, Zahlungseingang prüfen, mahnen",
+  s1:["Rechnung direkt nach Abschluss schreiben, nicht sammeln.","Einen festen Tag pro Woche für den Blick auf offene Posten."],
+  s2:["Rechnungsprogramm mit Vorlagen und Liste offener Rechnungen nutzen.","Textvorlage für die freundliche Zahlungserinnerung anlegen."],
+  s3:["Programme, die Zahlungen mit dem Konto abgleichen und Erinnerungen vorschlagen. Mit Steuerberatung klären, was zu Ihrer Buchhaltung passt."],
+  prompt:"Schreib eine freundliche erste Zahlungserinnerung und eine bestimmtere zweite. Platzhalter: [Rechnungsnummer], [Betrag], [Fälligkeit]. Sie-Form, kurz.",
+  achtung:false},
+ {id:"dokumente", name:"Dokumente suchen und ablegen", frage:"Unterlagen finden, ablegen, weitergeben",
+  s1:["Eine Ordnerstruktur für alle festlegen und aufschreiben.","Regel für Dateinamen, z. B. 2026-12-20_Kunde_Art."],
+  s2:["Papier direkt in den richtigen Ordner scannen, mit Texterkennung, damit die Suche Wörter findet.","Gemeinsamen Speicherort nutzen statt Dateien per Mail hin und her."],
+  s3:["KI fasst lange Dokumente zusammen oder findet Stellen. Nur mit Unterlagen ohne personenbezogene Daten oder mit einem geprüften Programm."],
+  prompt:"Fasse dieses Dokument in 5 Stichpunkten zusammen und nenne alle Fristen und Beträge, die darin stehen, mit der Stelle: [Text ohne Namen].",
+  achtung:true},
+ {id:"abtippen", name:"Daten abtippen", frage:"Angaben von Papier oder aus einem Programm in ein anderes übertragen",
+  s1:["Aufschreiben: Welche Angabe wird wo zweimal eingetippt?","Prüfen, ob ein Schritt ganz wegfallen kann."],
+  s2:["Formulare als ausfüllbare PDF oder Online-Formular, damit niemand abschreibt.","In den Programmen nach Export und Import suchen (oft als CSV-Datei, also eine einfache Tabelle)."],
+  s3:["Automatisierungsdienste können Programme verbinden. Das ist der Punkt, an dem sich ein Umsetzungspartner lohnen kann."],
+  prompt:"Ich übertrage regelmäßig diese Angaben von [Quelle] nach [Ziel]: [Liste der Felder]. Welche Möglichkeiten gibt es, das ohne Abtippen zu machen? Frag nach, welche Programme ich nutze, bevor du etwas empfiehlst.",
+  achtung:false},
+ {id:"fristen", name:"Fristen und Wiedervorlagen", frage:"Wartungen, Prüfungen, Verträge, Nachfassen",
+  s1:["Alle wiederkehrenden Fristen in eine Liste schreiben, mit Verantwortlichem."],
+  s2:["Jede Frist als wiederkehrenden Kalendereintrag mit Erinnerung 14 Tage vorher.","Einmal im Monat die Liste gemeinsam durchgehen."],
+  s3:["Automatische Erinnerung an Kunden, z. B. vor einer fälligen Wartung."],
+  prompt:"Schreib eine kurze Mail an Kunden, die an eine fällige [Wartung/Prüfung] erinnert und um Terminvorschlag bittet. Platzhalter: [Gerät], [Fällig am].",
+  achtung:false},
+ {id:"berichte", name:"Berichte und Dokumentation", frage:"Arbeitsberichte, Protokolle, Dokumentation schreiben",
+  s1:["Eine Vorlage mit festen Überschriften, damit nichts vergessen wird."],
+  s2:["Stichpunkte direkt vor Ort mit der Diktierfunktion des Handys festhalten."],
+  s3:["KI macht aus Stichpunkten einen sauberen Bericht. Inhalt immer selbst prüfen."],
+  prompt:"Mach aus diesen Stichpunkten einen sachlichen Bericht mit den Überschriften [Überschriften]. Nichts ergänzen, was nicht in den Stichpunkten steht: [Stichpunkte ohne Namen].",
+  achtung:true},
+ {id:"texte", name:"Texte für Webseite und Social Media", frage:"Beiträge, Stellenanzeigen, Webseitentexte",
+  s1:["Liste mit zwölf Themen, über die Kunden oft fragen.","Feste Zeit pro Woche dafür einplanen."],
+  s2:["Beiträge vorab planen, viele Plattformen erlauben geplantes Veröffentlichen."],
+  s3:["KI schreibt Entwürfe aus Ihren Stichpunkten, Sie geben sie frei."],
+  prompt:"Schreib einen kurzen Beitrag (höchstens 120 Wörter) für [Plattform] zu diesem Thema: [Thema]. Betrieb: [Branche]. Ton: direkt, ohne Werbesprache, keine Emojis. Keine Zahlen erfinden.",
+  achtung:false}
+];
+
+const SPEICHER = "narosma-v1";
+let stand = laden();
+
+// In the Mac app the state lives in a file (see Storage.swift), in a browser in localStorage.
+const IN_APP = !!(window.NAROSMA_APP && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.narosma);
+function leer(){ return {betrieb:{}, bereiche:{}, erledigt:{}, ergebnis:null}; }
+function laden(){
+  try{
+    const d = IN_APP ? window.NAROSMA_START : JSON.parse(localStorage.getItem(SPEICHER));
+    return (d && typeof d === "object") ? Object.assign(leer(), d) : leer();
+  }catch(e){ return leer(); }
+}
+function sichern(){
+  const json = JSON.stringify(stand);
+  if(IN_APP){ window.webkit.messageHandlers.narosma.postMessage({art:"sichern", daten:json}); return; }
+  try{ localStorage.setItem(SPEICHER, json); }catch(e){}
+}
+function drucken(){ if(IN_APP) window.webkit.messageHandlers.narosma.postMessage({art:"drucken"}); else window.print(); }
+function kopieren(text){
+  if(IN_APP){ window.webkit.messageHandlers.narosma.postMessage({art:"kopieren", text}); return Promise.resolve(); }
+  return navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject();
+}
+function el(tag, attrs, ...kinder){
+  const e = document.createElement(tag);
+  for(const k in (attrs||{})){ if(k==="class") e.className=attrs[k]; else if(k==="text") e.textContent=attrs[k]; else e.setAttribute(k,attrs[k]); }
+  kinder.forEach(c => e.append(c));
+  return e;
+}
+const zahl = (x,n=1) => x.toLocaleString("de-DE",{maximumFractionDigits:n,minimumFractionDigits:0});
+
+/* Navigation */
+function zeige(n){
+  document.querySelectorAll("[data-seite]").forEach(s => s.classList.toggle("versteckt", +s.dataset.seite!==n));
+  document.querySelectorAll("#schritte span").forEach(s => s.classList.toggle("an", +s.dataset.s===n));
+  if(n===3) ergebnisZeigen();
+  window.scrollTo(0,0);
+}
+document.addEventListener("click", e => {
+  const g = e.target.closest("[data-geh]");
+  if(g){ betriebLesen(); zeige(+g.dataset.geh); }
+});
+
+/* Step 1: company */
+function betriebSetzen(){
+  ["branche","leute","satz"].forEach(k => { if(stand.betrieb[k]!=null) document.getElementById(k).value = stand.betrieb[k]; });
+}
+function betriebLesen(){
+  ["branche","leute","satz"].forEach(k => stand.betrieb[k] = document.getElementById(k).value);
+  sichern();
+}
+
+/* Step 2: areas */
+function auswahl(id, liste, wert, beschriftung){
+  const s = el("select",{id});
+  liste.forEach(([v,t]) => { const o = el("option",{value:v,text:t}); if(v===wert) o.selected=true; s.append(o); });
+  return el("div",{}, el("label",{for:id,text:beschriftung}), s);
+}
+function bereicheBauen(){
+  const ziel = document.getElementById("bereiche");
+  ziel.innerHTML = "";
+  BEREICHE.forEach(b => {
+    const d = stand.bereiche[b.id] || {};
+    const karte = el("div",{class:"karte bereich"});
+    const ja = el("button",{type:"button",text:"Ja"}), nein = el("button",{type:"button",text:"Nein"});
+    const setze = wert => {
+      d.aktiv = wert; stand.bereiche[b.id] = d; sichern();
+      ja.classList.toggle("an", wert===true); nein.classList.toggle("an", wert===false);
+      karte.classList.toggle("aktiv", wert===true); karte.classList.toggle("aus", wert===false);
+    };
+    ja.onclick = () => setze(true); nein.onclick = () => setze(false);
+    karte.append(el("div",{class:"bereich-kopf"},
+      el("div",{}, el("h3",{text:b.name}), el("p",{class:"leise",text:b.frage})),
+      el("div",{class:"schalter"}, ja, nein)));
+    const oft = el("input",{id:b.id+"-oft",type:"number",min:"0",step:"1",inputmode:"decimal",placeholder:"z. B. 20"});
+    const min = el("input",{id:b.id+"-min",type:"number",min:"0",step:"1",inputmode:"decimal",placeholder:"z. B. 5"});
+    if(d.oft!=null) oft.value=d.oft; if(d.min!=null) min.value=d.min;
+    const felder = el("div",{class:"felder"},
+      el("div",{}, el("label",{for:oft.id,text:"Wie oft pro Woche?"}), oft),
+      el("div",{}, el("label",{for:min.id,text:"Minuten pro Mal"}), min),
+      auswahl(b.id+"-ae", AEHNLICH, d.ae||"mal", "Wie ähnlich sind die Fälle?"),
+      auswahl(b.id+"-di", DIGITAL, d.di||"teils", "Wo liegen die Angaben?"));
+    felder.addEventListener("input", () => {
+      d.oft = oft.value; d.min = min.value;
+      d.ae = document.getElementById(b.id+"-ae").value; d.di = document.getElementById(b.id+"-di").value;
+      stand.bereiche[b.id] = d; sichern();
+    });
+    karte.append(felder);
+    ziel.append(karte);
+    if(d.aktiv===true) setze(true); else if(d.aktiv===false) setze(false);
+  });
+}
+
+/* Evaluation: time comes only from user input. Ranking score = hours × similarity × data factor. */
+function rechnen(){
+  const faktor = (liste, v) => (liste.find(x => x[0]===v) || [0,0,0.5])[2];
+  const zeilen = BEREICHE.map(b => {
+    const d = stand.bereiche[b.id] || {};
+    if(d.aktiv!==true) return null;
+    const std = (parseFloat(d.oft)||0) * (parseFloat(d.min)||0) / 60;
+    const eignungWert = faktor(AEHNLICH, d.ae||"mal") * faktor(DIGITAL, d.di||"teils");
+    return {b, std, eignungWert, punkte: std*eignungWert};
+  }).filter(z => z && z.std>0);
+  zeilen.sort((a,b) => b.punkte - a.punkte);
+  return zeilen;
+}
+function eignung(w){
+  if(w>=0.6) return ["hoch","Gut geeignet"];
+  if(w>=0.3) return ["mittel","Teilweise"];
+  return ["gering","Eher schwer"];
+}
+
+function ergebnisZeigen(){
+  const zeilen = rechnen();
+  const summe = zeilen.reduce((s,z) => s+z.std, 0);
+  const satz = parseFloat(stand.betrieb.satz);
+  const z = document.getElementById("zahlen"); z.innerHTML = "";
+  const kachel = (wert, text) => z.append(el("div",{class:"zahl"}, el("b",{text:wert}), el("span",{text})));
+  kachel(zahl(summe)+" Std.", "pro Woche in den gewählten Bereichen");
+  kachel(zahl(summe*52,0)+" Std.", "pro Jahr (× 52 Wochen gerechnet)");
+  if(satz>0) kachel(zahl(summe*52*satz,0)+" €", "pro Jahr bei "+zahl(satz,2)+" € je Stunde");
+  if(stand.ergebnis && stand.ergebnis.summe!=null && Math.abs(stand.ergebnis.summe - summe) > 0.05)
+    kachel((summe<stand.ergebnis.summe?"−":"+")+zahl(Math.abs(summe-stand.ergebnis.summe))+" Std.", "pro Woche im Vergleich zum Check vom "+stand.ergebnis.datum);
+
+  const tb = document.getElementById("rangliste"); tb.innerHTML = "";
+  if(!zeilen.length){
+    tb.append(el("tr",{}, el("td",{colspan:"4",text:"Noch keine Angaben. Bitte bei „Abläufe“ mindestens einen Bereich mit Ja und Zahlen ausfüllen."})));
+  }
+  zeilen.forEach((r,i) => {
+    const [k,t] = eignung(r.eignungWert);
+    tb.append(el("tr",{}, el("td",{text:String(i+1)}), el("td",{text:r.b.name}), el("td",{text:zahl(r.std)}),
+      el("td",{}, el("span",{class:"marke-eignung e-"+k,text:t}))));
+  });
+
+  const plan = document.getElementById("plan"); plan.innerHTML = "";
+  zeilen.slice(0,3).forEach((r,i) => plan.append(planKarte(r, i+1)));
+  document.getElementById("ergebnisDatum").textContent = "Stand: " + new Date().toLocaleDateString("de-DE") + (stand.betrieb.branche ? " · " + stand.betrieb.branche : "");
+}
+
+function planKarte(r, nr){
+  const b = r.b;
+  const karte = el("div",{class:"karte"});
+  karte.append(el("h3",{text: nr+". "+b.name}), el("p",{class:"leise",text:"Heute etwa "+zahl(r.std)+" Stunden pro Woche."}));
+  const stufen = [["Stufe 1","ohne Technik, sofort",b.s1],["Stufe 2","mit Programmen, die Sie meist schon haben",b.s2],["Stufe 3","KI oder Automatisierung, erst wenn 1 und 2 laufen",b.s3]];
+  stufen.forEach(([titel, unter, liste], si) => {
+    const st = el("div",{class:"stufe"}, el("h4",{}, el("span",{class:"nr",text:titel}), el("em",{text:unter})));
+    liste.forEach((text, ti) => {
+      const key = b.id+"-"+si+"-"+ti;
+      const cb = el("input",{type:"checkbox",id:"cb-"+key});
+      const zeile = el("label",{class:"aufgabe",for:"cb-"+key}, cb, el("span",{text}));
+      cb.checked = !!stand.erledigt[key]; zeile.classList.toggle("erledigt", cb.checked);
+      cb.onchange = () => { stand.erledigt[key] = cb.checked; zeile.classList.toggle("erledigt", cb.checked); sichern(); };
+      st.append(zeile);
+    });
+    if(si===2){
+      st.append(el("p",{class:"leise",style:"margin:10px 0 0",text:"Vorlage für ein KI-Programm Ihrer Wahl, Platzhalter in eckigen Klammern ersetzen:"}));
+      const v = el("div",{class:"vorlage",text:b.prompt});
+      const k = el("button",{class:"knopf zweit klein nicht-drucken",type:"button",text:"Vorlage kopieren"});
+      k.onclick = () => { kopieren(b.prompt).then(() => { k.textContent="Kopiert"; setTimeout(()=>k.textContent="Vorlage kopieren",1500); }).catch(()=>{}); };
+      st.append(v, k);
+      if(b.achtung) st.append(el("div",{class:"achtung",text:DATENSCHUTZ}));
+    }
+    karte.append(st);
+  });
+  return karte;
+}
+
+document.getElementById("auswerten").onclick = () => {
+  const zeilen = rechnen();
+  const vorher = stand.ergebnis;
+  zeige(3);
+  // keep the previous check for comparison, then store this one
+  const summe = zeilen.reduce((s,z) => s+z.std, 0);
+  stand.vorher = vorher;
+  stand.ergebnis = {datum:new Date().toLocaleDateString("de-DE"), summe};
+  sichern();
+};
+document.getElementById("allesLoeschen").onclick = () => {
+  if(confirm("Alle Angaben und abgehakten Schritte auf diesem Gerät löschen?")){
+    try{ localStorage.removeItem(SPEICHER); }catch(e){}
+    stand = leer(); sichern(); betriebSetzen(); bereicheBauen();
+    document.getElementById("weiterAlt").classList.add("versteckt");
+    ["branche","leute","satz"].forEach(k => document.getElementById(k).value="");
+    zeige(0);
+  }
+};
+
+betriebSetzen();
+bereicheBauen();
+if(stand.ergebnis) document.getElementById("weiterAlt").classList.remove("versteckt");
+zeige(0);
+</script>
+</body>
+</html>
